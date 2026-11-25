@@ -7,8 +7,8 @@ from bs4 import BeautifulSoup
 import pycountry
 import json
 
-CONST_EMPTY_POPULATION_TEST = "NONAME"
-api_populations = {}
+CONST_EMPTY_POPULATION = "NONAME"
+json_populations = {}
 
 hla_path = "local-db/hla_info.json"
 
@@ -49,19 +49,56 @@ def get_country_from_string(text):
 
     return None
 
-# Append a parsed population to the api_populations dictionary
-def api_populations_append(country, population_test, n_value):
+# Compare spacing between two strings and identify mismatches in their positions and lengths
+def find_spacing_mismatches(option, reverse_option):
+    n = len(option)
+    
+    result = []
+    
+    i = 0
+    j = 0
+    while i < n:
+        if option[i] == reverse_option[j]:
+            i += 1
+            j += 1
+            continue
+        if option[i] == ' ':
+            tmp_before = i
+
+            while option[i] == ' ':
+                i += 1
+                
+            result.append(('+', tmp_before, i - tmp_before))
+        if reverse_option[j] == ' ':
+            tmp_before = j
+            
+            while reverse_option[j] == ' ':
+                j += 1
+
+            result.append(('-', tmp_before, j - tmp_before))
+
+    return result
+
+# Append a parsed population to the json_populations dictionary
+def json_prepare_population(country, population, n_value, array_of_reworks):
     # Check whether the country exists in the dictionary, create it if it does not
-    if country not in api_populations:
-        api_populations[country] = {
+    if country not in json_populations:
+        json_populations[country] = {
             "populations": []
         }
 
-    # Append the population name and sample size to the country's populations list
-    api_populations[country]["populations"].append({
-        "name" : CONST_EMPTY_POPULATION_TEST if population_test == "" else population_test,
-        "n" : n_value
-    })
+    # Append the population name, sample size, and any spacing mismatches to the country's populations list
+    if len(array_of_reworks) == 0:
+        json_populations[country]["populations"].append({
+            "name" : CONST_EMPTY_POPULATION if population == "" else population,
+            "n" : n_value
+        })
+    else:
+        json_populations[country]["populations"].append({
+            "name" : CONST_EMPTY_POPULATION if population == "" else population,
+            "n" : n_value,
+            "spacing_mismatches" : array_of_reworks
+        })
 
 # Extracts the population sample value, including parentheses, from the given option
 def get_population_sample_value_from_string(text):
@@ -77,9 +114,9 @@ def parse_option(text):
     n_value = "".join(character for character in population_sample if character.isdigit())
 
     # (2nd part) Extract the population name by removing the country name and population sample from the original text
-    population_test = text.replace(country, "").replace(population_sample, "").strip()
-
-    return (country, population_test, n_value)
+    population = text.removeprefix(country).removesuffix(population_sample).strip()
+   
+    return (country, population, n_value)
 
 # Populate the local-db directory with country population data in JSON format
 def get_populations():
@@ -114,15 +151,22 @@ def get_populations():
 
         # Select each population option one by one
         for element in table.select("option"):
-            population = element.get_text(strip = True)
-            if (population == "All"):
+            original_option = element.get_text(strip = True)
+            if (original_option == "All"):
                 continue
-
+          
             # Step 1: Parse the selected option
-            (country, population_test, n_value) = parse_option(population)
+            (country, population, n_value) = parse_option(original_option)
+
+            if population == "":
+                reconstructed_string = country + " " + get_population_sample_value_from_string(original_option)
+            else:
+                reconstructed_string = country + " " + population + " " + get_population_sample_value_from_string(original_option)
+
+            array_of_reworks = find_spacing_mismatches(original_option, reconstructed_string)
 
             # Step 2: Append the parsed population to the dictionary
-            api_populations_append(country, population_test, n_value)
+            json_prepare_population(country, population, n_value, array_of_reworks)
 
     # Handle errors that occur when opening or writing to the file
     except OSError as e:
@@ -141,4 +185,4 @@ def get_populations():
         driver.quit()
 
         # Write the formatted JSON string to the file without ANSI escape codes
-        file.write(json.dumps(api_populations, indent=4))
+        file.write(json.dumps(json_populations, indent=4))
