@@ -1,17 +1,68 @@
 import sys
 import get_api
 
-country_input = input("Enter country here: ")
-validated_input = get_api.input_validation(country_input)
+print("=" * 50)
+print("             HLA POPULATION ANALYZER")
+print("                  Version 1.0")
+print("=" * 50)
 
-if validated_input is None:
-    print("Invalid input")
-    sys.exit(1)
+for i in range(2):
+    country_input = input("\nEnter country name: ").strip()
+    populations = get_api.load_populations(country_input)
+    
+    if not populations:
+        print("\n[ERROR] Country not found.")
+        sys.exit(1)
 
-populations = get_api.get_populations_from_file(validated_input)
-print(populations)
+    print("\nAvailable populations:")
+    print("-" * 50)
 
-array_input = int(input("Enter popualtion index: "))
-population_name = populations[array_input]["name"]
+    for n, p in enumerate(populations):
+        print(f" [{n}] {p['name']:<20} Sample size: {p['n']}")
 
-get_api.request_allele_frequencies(country_input, population_name)
+    print("-" * 50)
+
+    while True:
+        try:
+            array_input = int(input("\nSelect population index: "))
+
+            if 0 <= array_input < len(populations):
+                break
+
+            print("[ERROR] Invalid index. Please try again.")
+
+        except ValueError:
+            print("[ERROR] Please enter a valid number.")
+
+    population_name = get_api.reconstruct_url_country(
+        country_input,
+        populations[array_input]
+    )
+
+    print("\nRetrieving HLA allele frequencies...")
+
+    allele_frequencies = get_api.fetch_allele_frequencies(
+        country_input,
+        population_name
+    )
+
+    if not allele_frequencies:
+        print("[ERROR] Failed to retrieve population data.")
+        sys.exit(1)
+
+    parsed_data = get_api.parse_allele_frequencies(allele_frequencies)
+
+    print("\nHLA ALLELE FREQUENCIES")
+    print("-" * 50)
+    print(f"{'ALLELE':<20} {'FREQUENCY':>15}")
+    print("-" * 50)
+
+    for allele, frequency in parsed_data.items():
+        print(f"{allele:<20} {frequency:>15}")
+
+    print("-" * 50)
+    print("[SUCCESS] Population data retrieved successfully.")
+
+print("\n" + "=" * 50)
+print("             ANALYSIS COMPLETED")
+print("=" * 50)

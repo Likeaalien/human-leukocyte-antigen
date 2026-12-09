@@ -3,17 +3,8 @@ import os
 import json
 import requests
 
-def api_url_test(url, test):
-    request = requests.Request(
-        "GET",
-        url,
-        params=test
-    )
-    prepared_request = request.prepare()
-
-    return prepared_request.url
-
-def get_populations_from_file(country_name):
+# Retrieves population data from a JSON file for the specified country
+def load_populations(country_name):
     if not os.path.exists(crawler.hla_path):
         crawler.get_populations()
 
@@ -25,17 +16,25 @@ def get_populations_from_file(country_name):
 
     return api_from_file.get(country_name)["populations"]
 
-def constructing_request(country_name, population):
-    population_name = population["name"]
-    if population_name == "NONAME":
-        api_value = country_name
+# Constructs the population parameter for the API request
+def reconstruct_url_country(country_name, population):
+    poplatuion_original = population["name"]
+    if poplatuion_original == "NONAME":
+        poplatuion_reconstructed = country_name
     else:
-        api_value = country_name + " " + population_name
+        poplatuion_reconstructed = country_name + " " + poplatuion_original
 
+    poplatuion_reconstructed = postprocess_url(poplatuion_reconstructed, population)
+
+    return poplatuion_reconstructed
+
+# Applies spacing corrections to the API request parameter
+def postprocess_url(api_value, population):
     if not "spacing_mismatches" in population:
         return api_value
 
     api_value_convert = list(api_value)
+
     for rework in population["spacing_mismatches"]:
         if rework[0] == "-":
            api_value_convert.pop(rework[1])
@@ -44,32 +43,37 @@ def constructing_request(country_name, population):
 
     api_value = "".join(api_value_convert)
 
-    return request_allele_frequencies(country_name, api_value)
+    return api_value
 
-def request_allele_frequencies(country_name, api):
-    allele_frequency_endpoint = "https://www.allelefrequencies.net/api/hla/allele-frequencies/search?"
+# Sends a request to retrieve HLA allele frequency data for the specified country and population
+def fetch_allele_frequencies(country_name, population_name):
+    allele_frequency_endpoint = "https://www.allelefrequencies.net/api/hla/allele-frequencies/search"
+
+    params = {
+        "country": country_name,
+        "population": population_name
+    }
     try:
-        params = {
-            "country" : country_name,
-            "population" : f"{api}"
-            }
+        request = requests.Request(
+            "GET",
+            allele_frequency_endpoint,
+            params=params
+        )
+        prepared_request = request.prepare()
 
-        return api_url_test(allele_frequency_endpoint, params)
+        response = requests.get(prepared_request.url)
+        data = response.json()
+
+        return data
+
     except Exception as e:
-        print(f"Error while sending get request: {e}")
+        print(f"Error while preparing request: {e}")
 
-def input_validation(user_input):
-    while not user_input:
-        print("Invalid input, try again")
-        user_input = input("Enter input here: ")
-    
-    if user_input and not user_input.isalpha():
-        return None
+# Parses allele frequency data and stores it in a dictionary
+def parse_allele_frequencies(allele_frequencies):
+    result = {}
 
-    if not user_input[0].isupper():
-        user_input = user_input.capitalize()
+    for item in allele_frequencies["content"]:
+        result[item["allele"]] = item["geneFrequency"]
 
-    return user_input
-
-# response = requests.get(allele_frequency_endpoint, params=params)
-# data = response.json()
+    return result
