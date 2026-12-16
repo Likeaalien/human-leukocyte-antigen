@@ -1,17 +1,9 @@
 import sys
 import get_api
+import formulas
 
 COUNTRY_COUNT = 2
 COUNTRY_DATA = []
-
-HLA_LOCI = {
-    "A": ("A*",),
-    "B": ("B*",),
-    "C": ("C*",),
-    "DR": ("DRB", "DRA"),
-    "DQ": ("DQA", "DQB"),
-    "DP": ("DPA", "DPB")
-}
 
 print("=" * 50)
 print("             HLA POPULATION ANALYZER")
@@ -73,7 +65,7 @@ for i in range(COUNTRY_COUNT):
 
     COUNTRY_DATA.append({})
     for allele, frequency in parsed_data.items():
-        for locus, prefixes in HLA_LOCI.items():
+        for locus, prefixes in formulas.HLA_LOCI.items():
             if allele.startswith(prefixes):
                 COUNTRY_DATA[i].setdefault(locus, {})[allele] = frequency
                 break
@@ -83,6 +75,16 @@ for i in range(COUNTRY_COUNT):
     print("-" * 50)
     print("[SUCCESS] Population data retrieved successfully.")
 
+similarity = formulas.cosine_similarity(COUNTRY_DATA[0], COUNTRY_DATA[1])
+
 print("\n" + "=" * 50)
-print("             ANALYSIS COMPLETED")
+print("               ANALYSIS COMPLETED")
+print("=" * 50)
+
+if similarity is not None:
+    print(f"Cosine Similarity: {similarity:.4f}")
+    print(f"Similarity: {similarity * 100:.2f}%")
+else:
+    print("Not enough shared HLA loci for comparison.")
+
 print("=" * 50)
