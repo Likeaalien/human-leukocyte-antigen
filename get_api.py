@@ -51,20 +51,30 @@ def fetch_allele_frequencies(country_name, population_name):
 
     params = {
         "country": country_name,
-        "population": population_name
+        "population": population_name,
+        "currentPage": 1
     }
+
+    all_items = []
+
     try:
-        request = requests.Request(
-            "GET",
-            allele_frequency_endpoint,
-            params=params
-        )
-        prepared_request = request.prepare()
+        while True:
+            prepared_request = requests.Request(
+                "GET",
+                allele_frequency_endpoint,
+                params=params
+            ).prepare()
 
-        response = requests.get(prepared_request.url)
-        data = response.json()
+            data = requests.get(prepared_request.url).json()
 
-        return data
+            all_items.extend(data["content"])
+
+            if data["currentPage"] >= data["totalPages"]:
+                break
+
+            params["currentPage"] = data["currentPage"] + 1
+
+        return all_items
 
     except Exception as e:
         print(f"Error while preparing request: {e}")
@@ -73,7 +83,7 @@ def fetch_allele_frequencies(country_name, population_name):
 def parse_allele_frequencies(allele_frequencies):
     result = {}
 
-    for item in allele_frequencies["content"]:
+    for item in allele_frequencies:
         result[item["allele"]] = item["geneFrequency"]
 
     return result
