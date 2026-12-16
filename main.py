@@ -1,18 +1,32 @@
 import sys
 import get_api
 
+COUNTRY_COUNT = 2
+COUNTRY_DATA = []
+
+HLA_LOCI = {
+    "A": ("A*",),
+    "B": ("B*",),
+    "C": ("C*",),
+    "DR": ("DRB", "DRA"),
+    "DQ": ("DQA", "DQB"),
+    "DP": ("DPA", "DPB")
+}
+
 print("=" * 50)
 print("             HLA POPULATION ANALYZER")
 print("                  Version 1.0")
 print("=" * 50)
 
-for i in range(2):
-    country_input = input("\nEnter country name: ").strip()
-    populations = get_api.load_populations(country_input)
-    
-    if not populations:
-        print("\n[ERROR] Country not found.")
-        sys.exit(1)
+for i in range(COUNTRY_COUNT):
+    while True:
+        country_input = input("\nEnter country name (Ctrl+C to exit): ").strip()
+        populations = get_api.load_populations(country_input)
+
+        if populations:
+            break
+
+        print("\n[ERROR] Country not found. Please try again.")
 
     print("\nAvailable populations:")
     print("-" * 50)
@@ -57,7 +71,13 @@ for i in range(2):
     print(f"{'ALLELE':<20} {'FREQUENCY':>15}")
     print("-" * 50)
 
+    COUNTRY_DATA.append({})
     for allele, frequency in parsed_data.items():
+        for locus, prefixes in HLA_LOCI.items():
+            if allele.startswith(prefixes):
+                COUNTRY_DATA[i].setdefault(locus, {})[allele] = frequency
+                break
+
         print(f"{allele:<20} {frequency:>15}")
 
     print("-" * 50)
