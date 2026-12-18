@@ -74,16 +74,20 @@ for i in range(COUNTRY_COUNT):
 
     print("-" * 50)
     print("[SUCCESS] Population data retrieved successfully.")
+print("==================================================================================")
 
-similarity = formulas.cosine_similarity(COUNTRY_DATA[0], COUNTRY_DATA[1])
+result = formulas.prepare_allele_vectors(COUNTRY_DATA[0], COUNTRY_DATA[1])
 
 print("\n" + "=" * 50)
 print("               ANALYSIS COMPLETED")
 print("=" * 50)
 
-if similarity is not None:
-    print(f"Cosine Similarity: {similarity:.4f}")
-    print(f"Similarity: {similarity * 100:.2f}%")
+if result is not None:
+    cosine_similarity, bray_curtis_dissimilarity, jensen_shannon_divergence = result
+
+    print(f"Cosine Similarity: {cosine_similarity:.4f} ({cosine_similarity * 100:.2f}%)")
+    print(f"Bray-Curtis Dissimilarity: {bray_curtis_dissimilarity:.4f} ({bray_curtis_dissimilarity * 100:.2f}%)")
+    print(f"Jensen-Shannon Divergence: {jensen_shannon_divergence:.4f} ({jensen_shannon_divergence * 100:.2f}%)")
 else:
     print("Not enough shared HLA loci for comparison.")
 
