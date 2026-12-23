@@ -86,7 +86,8 @@ if result is not None:
     cosine_similarity, bray_curtis_dissimilarity, jensen_shannon_divergence = result
 
     print(f"Cosine Similarity: {cosine_similarity:.4f} ({cosine_similarity * 100:.2f}%)")
-    print(f"Bray-Curtis Dissimilarity: {bray_curtis_dissimilarity:.4f} ({bray_curtis_dissimilarity * 100:.2f}%)")
+    print(f"Bray-Curtis Similarity: {bray_curtis_dissimilarity:.4f} ({bray_curtis_dissimilarity * 100:.2f}%)")
+    print(f"Bray-Curtis Dissimilarity :{1 - bray_curtis_dissimilarity:.4f} ({(1 - bray_curtis_dissimilarity) * 100:.2f}%)")
     print(f"Jensen-Shannon Divergence: {jensen_shannon_divergence:.4f} ({jensen_shannon_divergence * 100:.2f}%)")
 else:
     print("Not enough shared HLA loci for comparison.")

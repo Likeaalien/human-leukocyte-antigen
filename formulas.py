@@ -34,8 +34,8 @@ def bray_curtis_formula(vec_A, vec_B):
     denominator = freq_sum_a + freq_sum_b
     if denominator == 0:
         return None
-
-    bray_curtis_dissimilarity = 1 - (2 * allele_frequency_overlap / denominator)
+    # Ovo sam lose skapirao 1 - broj ustvari predstavlja razlicite alele a ne slicne
+    bray_curtis_dissimilarity = 2 * allele_frequency_overlap / denominator
 
     return bray_curtis_dissimilarity
 
